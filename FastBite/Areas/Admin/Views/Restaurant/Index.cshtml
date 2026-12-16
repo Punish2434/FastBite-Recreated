@@ -1,0 +1,4 @@
+@model List<Restaurant>
+@{ViewData["Title"]="My restaurants";}
+<div class="heading"><h1>My restaurants</h1><a class="button" href="/Admin/Restaurant/Create">Create New</a></div><div class="panel table-wrap"><table><tbody><tr><th>Name</th><th>Address</th><th>Image</th><th>Actions</th></tr>
+@foreach(var r in Model){<tr><td>@r.Name</td><td>@r.Address</td><td><img src="@r.ImageUrl" width="80" alt="@r.Name"/></td><td><div class="actions"><a href="/Admin/Restaurant/Edit/@r.Id">Edit</a><a href="/Admin/MenuItem?restaurantId=@r.Id">MenuItems</a><a href="/Customer/Order/PendingRestaurantOrderDetails?restid=@r.Id">Orders</a><form action="/Admin/Restaurant/Delete" method="post">@Html.AntiForgeryToken()<input name="id" value="@r.Id" type="hidden"/><button class="danger">Delete</button></form></div></td></tr>}</tbody></table></div>

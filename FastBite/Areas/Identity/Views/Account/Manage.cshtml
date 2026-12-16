@@ -1,0 +1,42 @@
+@model ApplicationUser
+@inject Microsoft.AspNetCore.Identity.SignInManager<ApplicationUser> SignInManager
+@{
+    var external=Context.Request.Query["section"]=="external";
+    var hasPassword=await SignInManager.UserManager.HasPasswordAsync(Model);
+    ViewData["Title"]=external?"External logins":"My profile";
+}
+@if(!external){
+<h1>My profile</h1><div class="panel"><h2>@Model.Name</h2><p>@Model.Email</p><p>@Model.PhoneNumber</p><p>@Model.Address</p><a href="/Customer/Order">View my orders →</a></div>
+<div class="panel">
+    <div class="actions"><a href="/Identity/Account/EditProfile">Edit profile</a>
+    <a href="/Identity/Account/Manage/ExternalLogins">External logins</a>
+    @if(hasPassword){
+        <a asp-action="ChangePassword">Change password</a>
+        <a asp-action="ChangeEmail">Change email</a>
+    } else {<a asp-action="SetPassword">Set local password</a>}</div>
+    @if(Model.EmailConfirmed){<p>Email confirmed</p>}
+    else {
+        <p>Confirm your email to enable password recovery.</p>
+        <form asp-action="ResendConfirmation" method="post"><button>Resend confirmation</button></form>
+    }
+</div>
+}
+else {<h1>External logins</h1><a asp-action="Manage">Back to profile</a>}
+<div class="panel">
+    @if(!external){
+    <h2>Security and privacy</h2>
+    <p><a asp-action="TwoFactorAuthentication">Two-step login</a></p>
+    <p><a asp-action="PersonalData">Download data or delete account</a></p>
+    }
+    @{
+        var linked=(await SignInManager.UserManager.GetLoginsAsync(Model)).Any(x=>x.LoginProvider=="GitHub");
+    }
+    @if(hasPassword && (linked || (await SignInManager.GetExternalAuthenticationSchemesAsync()).Any(x=>x.Name=="GitHub"))){
+        <form class="form" asp-action="@(linked?"UnlinkGitHub":"LinkGitHub")" method="post">
+            <label>Current password <input type="password" name="password" required autocomplete="current-password"/></label>
+            <button>@(linked?"Disconnect GitHub":"Link GitHub")</button>
+        </form>
+    } else if(external){
+        <p>@(linked?"GitHub is connected. Set a local password before disconnecting.":"No external login is connected. Linking requires GitHub configuration and a local password.")</p>
+    }
+</div>

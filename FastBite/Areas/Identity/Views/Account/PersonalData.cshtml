@@ -1,0 +1,32 @@
+@{var sectionName=Context.Request.Query["section"].ToString();
+ViewData["Title"]=sectionName switch {"downloadpersonaldata"=>"Download personal data","deletepersonaldata"=>"Delete personal data",_=>"Personal data"};}
+<h1>@ViewData["Title"]</h1>
+@if(!ViewBag.HasPassword && !ViewBag.Verified){
+    <p>Verify the linked GitHub account before downloading data or deleting your account.</p>
+    @if(ViewBag.GitHubAvailable){
+        <form asp-action="VerifyDataGitHub" method="post"><button>Verify with GitHub</button></form>
+    } else {<a asp-action="SetPassword">Set a local password</a>}
+} else {
+@if(!ViewBag.HasPassword){<p>GitHub verified for one action. Verify again after downloading.</p>}
+@if(sectionName!="deletepersonaldata"){
+<form asp-action="DownloadPersonalData" method="post" class="panel form">
+    <p>Download your profile, cart, orders, restaurants and delivery history as JSON. Keep this file private.</p>
+    @if(ViewBag.HasPassword){<label>Current password <input name="password" type="password" autocomplete="current-password" required/></label>}
+    <button>Download my data</button>
+</form>
+}
+@if(sectionName!="downloadpersonaldata"){
+<form asp-action="DeletePersonalData" method="post" class="panel form">
+    <h2>Delete account permanently</h2>
+    <p>This deletes your profile, linked logins and cart. Completed and cancelled orders remain without your contact details. Resolve active orders, deliveries and restaurant ownership first.</p>
+    @if(ViewBag.HasPassword){<label>Current password <input name="password" type="password" autocomplete="current-password" required/></label>}
+    @if(User.IsInRole(Roles.Owner)){
+        <label><input type="checkbox" name="closeRestaurants" value="true"/> Permanently close all my restaurants when deleting my account.</label>
+        <p>Finish all active orders first. Menus will be unavailable. Restaurant records will remain linked to past orders.</p>
+    }
+    <label>Type DELETE to confirm <input name="confirmation" required pattern="DELETE" autocomplete="off"/></label>
+    <button class="danger">Delete my account</button>
+</form>
+}
+}
+<a asp-action="Manage">Back to profile</a>

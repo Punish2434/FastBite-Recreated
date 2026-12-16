@@ -1,0 +1,18 @@
+@model RegisterInput
+@{ViewData["Title"]="Register";}
+<h1>Create your account</h1><p>Good food is just a few clicks away.</p>
+<form method="post" class="panel form">@Html.AntiForgeryToken()
+<input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl"/>
+<div asp-validation-summary="All" class="error"></div>
+<label for="Input_Name">Name</label><input id="Input_Name" asp-for="Name" autocomplete="name"/>
+<label for="Input_Email">Email</label><input id="Input_Email" asp-for="Email" autocomplete="email"/>
+<label for="Input_PhoneNumber">Phone number</label><input id="Input_PhoneNumber" asp-for="PhoneNumber" required autocomplete="tel"/>
+<label for="Input_Address">Address</label><textarea id="Input_Address" asp-for="Address" required maxlength="300" autocomplete="street-address"></textarea>
+<label for="Input_Password">Password</label><input id="Input_Password" asp-for="Password" required minlength="8" autocomplete="new-password"/><small>At least 8 characters, with uppercase, lowercase, a number and a symbol.</small>
+<label for="Input_ConfirmPassword">Confirm password</label><input id="Input_ConfirmPassword" asp-for="ConfirmPassword" autocomplete="new-password"/>
+@if(ViewBag.Demo==true){<fieldset><legend>Account role (local demonstration)</legend>@foreach(var role in Roles.All){<label class="inline"><input type="radio" asp-for="Role" id="Role_@role" value="@role"/>@role</label>}</fieldset>}
+<button>Register</button></form>
+@inject Microsoft.AspNetCore.Identity.SignInManager<ApplicationUser> SignIn
+@if((await SignIn.GetExternalAuthenticationSchemesAsync()).Any(x=>x.Name=="GitHub")){
+    <form asp-action="RegisterGitHub" asp-route-returnUrl="@ViewBag.ReturnUrl" method="post"><button>Register with GitHub</button></form>
+}

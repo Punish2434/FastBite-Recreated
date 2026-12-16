@@ -1,0 +1,6 @@
+@model List<DeliveryRow>
+@{ViewData["Title"]="Deliveries";}
+<h1>Delivery queue</h1>@if(Model.Count==0){<div class="panel">No deliveries waiting.</div>}
+@foreach(var o in Model){<article class="panel"><h2>Order #@o.Id · @o.RestaurantName</h2><p>Pickup: @o.Pickup</p>
+@if(o.Name!=null){<p>Deliver to: @o.Name · @o.Address · @o.Phone</p>}
+<p>@o.Status</p><form action="/Customer/Order/Deliver" method="post">@Html.AntiForgeryToken()<input name="id" value="@o.Id" type="hidden"/><input name="version" value="@o.Version" type="hidden"/><button>@(o.Status==Statuses.Ready?"Claim delivery":o.Status==Statuses.Assigned?"Mark picked up":"Mark delivered")</button></form></article>}

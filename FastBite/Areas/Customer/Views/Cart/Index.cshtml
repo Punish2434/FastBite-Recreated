@@ -1,0 +1,28 @@
+@model CartPage
+@{ViewData["Title"]="Cart";}
+<h1>Your cart</h1><div asp-validation-summary="All" class="error"></div>
+@if(Model.Items.Count==0){<div class="panel"><h2>A delicious meal starts here.</h2><p>Your cart is empty.</p><a class="button" href="/">Explore restaurants</a>}</div>}
+else{<h2>@Model.Items[0].MenuItem.Restaurant!.Name</h2><div class="panel">
+@foreach(var line in Model.Items){<div class="cart-line"><div><h3>@line.MenuItem.Name</h3>
+@if(!line.MenuItem.IsAvailable){<strong class="error" role="alert">Currently unavailable</strong>}
+<span>₹@((line.MenuItem.PriceInPaise/100m).ToString("0.00")) each</span></div><form action="/Customer/Cart/Update" method="post" class="actions">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@line.Id"/><input aria-label="Quantity for @line.MenuItem.Name" name="quantity" type="number" value="@line.Quantity" min="1" max="@int.MaxValue"/><button>Update</button></form>
+@foreach(var delta in new[]{1,-1}){
+    var operation=delta==1?"add":"minus";
+    <form action="/Customer/Cart/Change" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="@line.Id"/>
+    <input type="hidden" name="operation" value="@operation"/>
+    <button id="cart-@operation-@line.Id" disabled="@(delta==1 && line.Quantity>=int.MaxValue)" aria-label="@(delta==1?"Increase":"Decrease") @line.MenuItem.Name">@(delta==1?"+":"−")</button>
+    </form>
+}
+<form action="/Customer/Cart/Remove" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@line.Id"/><button class="danger">Delete item</button></form><strong>₹@(((long)line.Quantity*line.MenuItem.PriceInPaise/100m).ToString("0.00"))</strong></div>}
+@if(Model.TotalTooLarge){<p role="alert">Reduce quantities before checkout.</p>} else {
+<form action="/Customer/Cart/Coupon" method="post" class="actions">@Html.AntiForgeryToken()<label for="offercode">Coupon</label><input id="offercode" name="offercode" value="@Model.Coupon"/><button name="operation" value="apply">Apply</button>
+@if(Model.Coupon!=null){<button name="operation" value="remove">Remove</button>}</form>
+<p>Subtotal: ₹@((Model.Subtotal/100m).ToString("0.00")) · Discount: ₹@((Model.Discount/100m).ToString("0.00"))</p><h2>Total ₹<span id="Total">@((Model.Total/100m).ToString(Model.Total%100==0?"0":"0.00"))</span></h2>
+<form action="/Customer/Cart/PlaceOrder" method="post">
+@Html.AntiForgeryToken()<input type="hidden" name="checkoutKey" value="@ViewBag.CheckoutKey"/>
+<input type="hidden" name="coupon" value="@Model.Coupon"/>
+<button disabled="@Model.HasUnavailableItems">PlaceOrder</button> using saved delivery details</form>
+@if(Model.HasUnavailableItems){<p>Remove unavailable items to continue.</p>}
+else{<a class="button" href="/Customer/Cart/Checkout?coupon=@Uri.EscapeDataString(Model.Coupon??"")">Continue to checkout →</a>}}</div>}

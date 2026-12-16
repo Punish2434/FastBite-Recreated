@@ -1,0 +1,8 @@
+@model string[]
+@{ViewData["Title"]="Recovery codes";}
+<h1>Save your recovery codes</h1>
+<div class="panel">
+<p>Store these privately before leaving. Each code works once in place of your authenticator. Previous codes are invalid.</p>
+@foreach(var code in Model){<p><code>@code</code></p>}
+<a asp-action="Manage">Back to profile</a>
+</div>

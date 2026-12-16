@@ -1,0 +1,24 @@
+@model CheckoutInput
+@{ViewData["Title"]="Checkout";var cart=(CartPage)ViewBag.Cart;}
+<h1>Delivery details</h1><form asp-action="Checkout" method="post" class="panel form"><div asp-validation-summary="All" class="error"></div>
+<input asp-for="CheckoutKey" type="hidden"/><input asp-for="Coupon" type="hidden"/>
+<label asp-for="Name"></label><input asp-for="Name"/><label asp-for="Phone"></label><input asp-for="Phone"/><label asp-for="Address"></label><textarea asp-for="Address"></textarea>
+@if(cart.Items.Count>0){
+    <h2>@cart.Items[0].MenuItem.Restaurant!.Name</h2>
+    <ul>
+    @foreach(var line in cart.Items){
+        <li>@line.MenuItem.Name · @line.Quantity × ₹@((line.MenuItem.PriceInPaise/100m).ToString("0.00"))
+            @if(!string.IsNullOrWhiteSpace(line.MenuItem.Description)){<br/><small>@line.MenuItem.Description</small>}
+            @if(!line.MenuItem.IsAvailable){<strong class="error" role="alert">Currently unavailable</strong>}
+        </li>
+    }
+    </ul>
+    <p>Subtotal ₹@((cart.Subtotal/100m).ToString("0.00"))</p>
+}
+@if(!string.IsNullOrWhiteSpace(cart.Coupon)){
+    <p>Coupon @cart.Coupon · Discount ₹@((cart.Discount/100m).ToString("0.00"))</p>
+}
+<h2>Total ₹@((cart.Total/100m).ToString("0.00"))</h2><p>This demonstration records the order. No online payment is collected.</p>
+@if(cart.Items.Count>0){<button disabled="@cart.HasUnavailableItems">Place order</button>}
+@if(cart.HasUnavailableItems){<a href="/Customer/Cart">Remove unavailable items in cart</a>}
+else if(cart.Items.Count==0){<a href="/Customer/Cart">Return to cart</a>}</form>

@@ -1,0 +1,7 @@
+@model List<Order>
+@{ViewData["Title"]="My orders";}
+<h1>My orders</h1>@if(Model.Count==0){<p>No orders yet.</p>}
+@foreach(var o in Model){<article class="panel card"><div class="heading"><h2>Order #@o.Id · @o.Restaurant.Name</h2><strong>₹@((o.TotalInPaise/100m).ToString("0.00"))</strong></div><p class="orderstatus">@o.Status</p><ul>@foreach(var line in o.Lines){<li>@line.Quantity × @line.Name</li>}</ul><small>@o.CreatedUtc.ToString("yyyy-MM-dd HH:mm") UTC</small><p><a href="/Customer/Order/Details/@o.Id">Track order →</a></p></article>}
+@if(Model.Any(o=>o.Status!=Statuses.Delivered && o.Status!=Statuses.Cancelled)){
+    <script>setTimeout(() => location.reload(), 30000);</script>
+}

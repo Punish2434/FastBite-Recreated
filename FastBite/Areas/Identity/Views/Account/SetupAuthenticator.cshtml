@@ -1,0 +1,12 @@
+@model string
+@{ViewData["Title"]="Pair authenticator";}
+<h1>Pair your authenticator</h1>
+@if(ViewBag.Replacing==true){<p>Verify within five minutes. After verification, save the new recovery codes. The old codes will expire.</p>}
+<form asp-action="EnableAuthenticator" method="post" class="panel form">
+    <p>Scan this private QR code in your authenticator app.</p>
+    <img src="data:image/png;base64,@ViewBag.Qr" alt="FastBite authenticator QR code" class="img-fluid" width="264"/>
+    <p>Alternatively, choose manual entry and a time-based code. Name the account FastBite (@ViewBag.Email) and enter this private key.</p>
+    <code style="overflow-wrap:anywhere">@Model</code>
+    <label>Six-digit code <input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" required/></label>
+    <button>Enable two-step login</button>
+</form>

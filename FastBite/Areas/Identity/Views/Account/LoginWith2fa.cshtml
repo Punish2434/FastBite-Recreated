@@ -1,0 +1,11 @@
+@{ViewData["Title"]="Verify sign-in";}
+<h1>Verify sign-in</h1>
+<form asp-action="LoginWith2fa" method="post" class="panel form">
+    <div asp-validation-summary="All" class="error"></div>
+    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl"/>
+    <input type="hidden" name="rememberMe" value="@ViewBag.Remember.ToString()"/>
+    <label>Authenticator or recovery code <input name="code" autocomplete="one-time-code" required/></label>
+    <label class="inline"><input type="checkbox" name="recovery" value="true" checked="@(Context.Request.Query["useRecovery"]=="true")"/>Use a recovery code</label>
+    <label class="inline"><input type="checkbox" name="rememberMachine" value="true"/>Remember this browser after authenticator verification (private devices only)</label>
+    <button>Verify</button>
+</form>

@@ -1,0 +1,7 @@
+@model DeletePage
+<h1>Delete @Model.Name?</h1>
+<form method="post" action="@(Model.Root+"/Delete")">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="@Model.Id"/>
+    <button class="danger">Delete</button> <a href="@Model.Root">Cancel</a>
+</form>

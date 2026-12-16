@@ -1,0 +1,23 @@
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@inject FastBite.Data.ApplicationDbContext NavDb
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>@ViewData["Title"] · FastBite</title><link rel="stylesheet" href="~/css/bootstrap.min.css" asp-append-version="true"/><link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/></head>
+<body><header><a class="brand" href="/">FastBite<span>GOOD FOOD. CLOSE BY.</span></a><nav aria-label="Main navigation">
+<a href="/">Explore</a>
+@if(User.Identity?.IsAuthenticated==true){
+var uid=User.FindFirstValue(ClaimTypes.NameIdentifier);
+var count=await NavDb.CartItems.CountAsync(i=>i.UserId==uid);
+<a href="/Customer/Cart/PlaceOrder">Cart(@count)</a><a href="/Customer/Order/MyOrders">OrderHistory</a>
+@if(User.IsInRole(Roles.Admin)){<a href="/Admin/Category">Categories</a><a href="/Admin/SubCategory">Subcategories</a><a href="/Admin/Offer">Offers</a><a href="/Admin/User">Users</a>}
+@if(User.IsInRole(Roles.Owner)){<a href="/Admin/Restaurant">Restaurants</a><a href="/Customer/Order/Manage">Kitchen orders</a>}
+@if(User.IsInRole(Roles.Delivery)){<a href="/Customer/Order/Delivery">Deliveries</a>}
+<a href="/Identity/Account/Manage" title="Manage">Hello @User.Identity.Name!</a>
+<form action="/Identity/Account/Logout" method="post">@Html.AntiForgeryToken()<button class="nav-button">Logout</button></form>
+}else{<a href="/Identity/Account/Login">Log in</a><a asp-area="Identity" asp-controller="Account" asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl">Register</a>}
+</nav></header><main class="container">
+@if(TempData["Success"] is string success){<div class="notice" role="status">@success</div>}
+@if(TempData["Error"] is string error){<div class="error" role="alert">@error</div>}
+@RenderBody()
+</main><footer>FastBite · Fresh meals, thoughtfully delivered.<br/><small>Local demonstration · No payment is collected. <a href="/Customer/Home/Privacy">Privacy</a></small></footer>
+@await RenderSectionAsync("Scripts", required:false)</body></html>

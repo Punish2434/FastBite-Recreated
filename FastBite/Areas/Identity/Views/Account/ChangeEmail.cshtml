@@ -1,0 +1,12 @@
+@model ChangeEmailInput
+@{ViewData["Title"]="Change email";}
+<h1>Change email</h1>
+<p>Current email: @User.Identity?.Name</p>
+<form asp-action="ChangeEmail" method="post" class="panel form">
+    <p>Keep using your current email until you confirm the new address.</p>
+    <div asp-validation-summary="All" class="error"></div>
+    <label asp-for="Email">New email</label><input asp-for="Email" autocomplete="email"/>
+    <label asp-for="CurrentPassword">Current password</label><input asp-for="CurrentPassword" autocomplete="current-password"/>
+    <button>Send confirmation</button>
+</form>
+<form asp-action="ResendConfirmation" method="post"><button id="email-verification">Send verification email</button></form>

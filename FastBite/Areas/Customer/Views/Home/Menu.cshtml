@@ -1,0 +1,6 @@
+@model MenuPage
+@{ViewData["Title"]=Model.Restaurant.Name;}
+<a href="/">← All restaurants</a><h1>@Model.Restaurant.Name</h1><p>@Model.Restaurant.Address</p>
+<div class="filters"><a href="/Customer/Home/Menu/@Model.Restaurant.Id">All</a>@foreach(var c in Model.Categories){<a href="/Customer/Home/Menu/@Model.Restaurant.Id?categoryId=@c.Id" class="@(Model.CategoryId==c.Id?"selected":"")">@c.Name</a>}</div>
+<div class="grid">@foreach(var item in Model.Items){<article class="card"><img src="@item.ImageUrl" alt="@item.Name"/><div><h2>@item.Name</h2><p>@item.Description</p><p class="price">₹@((item.PriceInPaise/100m).ToString("0.00"))</p><a class="button" href="/Customer/CartItem/AddToCart/@item.Id">Add To Cart</a></div></article>}</div>
+@if(Model.Items.Count==0){<p>No available dishes in this category.</p>}

@@ -1,0 +1,51 @@
+@model ApplicationUser
+@{
+    var mode=Context.Request.Query["section"].ToString();
+    ViewData["Title"]=mode switch {
+        "disable2fa"=>"Disable two-step login", "enableauthenticator"=>"Enable authenticator",
+        "resetauthenticator"=>"Reset authenticator", "generaterecoverycodes"=>"Generate recovery codes",
+        "showrecoverycodes"=>"Recovery codes", _=>"Two-step login"
+    };
+}
+<h1>@ViewData["Title"]</h1>
+@if(mode=="showrecoverycodes"){<p>Codes are shown once, immediately after generation. Replace lost codes below.</p>}
+@if(mode=="resetauthenticator"){<p>Your current device stays active until you verify the replacement.</p>}
+@if(Model.TwoFactorEnabled){
+    <p>Enabled · @ViewBag.Remaining recovery codes left.</p>
+    @if(mode is "" or "twofactorauthentication"){
+    @if(ViewBag.Trusted){
+        <form asp-action="ForgetBrowser" method="post"><p>This browser is trusted.</p><button>Forget this browser</button></form>
+    } else {<p>This browser is not trusted.</p>}
+    }
+    @if(mode is "" or "twofactorauthentication" or "showrecoverycodes" or "generaterecoverycodes"){
+    <form asp-action="GenerateRecoveryCodes" method="post" class="panel form">
+        <p>Replace all previous recovery codes. Save the new codes before leaving the next page.</p>
+        <label>Current password <input name="password" autocomplete="current-password" type="password" required/></label>
+        <button>Replace recovery codes</button>
+    </form>
+    }
+    @if(mode is "" or "twofactorauthentication"){
+        <a href="/Identity/Account/Manage/ResetAuthenticator">Reset authenticator</a>
+    }
+    @if(mode=="resetauthenticator"){
+        <form asp-action="ResetAuthenticator" method="post" class="panel form">
+            <label>Current password <input name="password" autocomplete="current-password" type="password" required/></label>
+            <button>Pair replacement device</button>
+        </form>
+    }
+    @if(mode is "" or "twofactorauthentication" or "disable2fa"){
+    <form asp-action="Disable2fa" method="post" class="panel form">
+        <p>Disabling two-step login removes the extra sign-in check.</p>
+        <label>Current password <input name="password" autocomplete="current-password" type="password" required/></label>
+        <button class="danger">Disable two-step login</button>
+    </form>
+    }
+} else {
+    <p>Two-step login is currently off.</p>
+    <form asp-action="SetupAuthenticator" method="post" class="panel form">
+        <p>Pair a time-based authenticator app to protect password and GitHub sign-ins.</p>
+        <label>Current password <input name="password" autocomplete="current-password" type="password" required/></label>
+        <button>Set up authenticator</button>
+    </form>
+}
+<a asp-action="Manage">Back to profile</a>

@@ -1,0 +1,6 @@
+@model Order
+@{ViewData["Title"]="Order #"+Model.Id;}
+<a href="/Customer/Order">← My orders</a><h1>Order #@Model.Id</h1><p id="orderstatus" class="notice">@Model.Status</p><div class="panel"><h2>@Model.Restaurant.Name</h2>
+@foreach(var line in Model.Lines){<p>@line.Quantity × @line.Name <strong>₹@(((long)line.UnitPriceInPaise*line.Quantity/100m).ToString("0.00"))</strong>@if(!string.IsNullOrWhiteSpace(line.Description)){<br/><small>@line.Description</small>}</p>}
+<p>Discount: ₹@((Model.DiscountInPaise/100m).ToString("0.00")) @Model.OfferCode</p><h2>Total ₹@((Model.TotalInPaise/100m).ToString("0.00"))</h2><hr/><h3>Deliver to @Model.Name</h3><p>@Model.Address</p><p>@Model.Phone</p></div>
+@if(Model.Status!=Statuses.Delivered&&Model.Status!=Statuses.Cancelled){<p>Status refreshes every 15 seconds.</p><script>setTimeout(() => location.reload(), 15000);</script>}

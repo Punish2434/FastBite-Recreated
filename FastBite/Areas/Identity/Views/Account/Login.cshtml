@@ -1,0 +1,15 @@
+@model LoginInput
+@{ViewData["Title"]="Log in";}
+<h1>Welcome back</h1><p>Log in to order, manage your kitchen or deliver meals.</p>
+<form method="post" class="panel form">@Html.AntiForgeryToken()<input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl"/><div asp-validation-summary="All" class="error"></div>
+<label for="Input_Email">Email</label><input id="Input_Email" asp-for="Email" autocomplete="username"/>
+<label for="Input_Password">Password</label><input id="Input_Password" asp-for="Password" autocomplete="current-password"/>
+<label class="inline"><input asp-for="RememberMe"/>Remember me</label><button>Log in</button><a asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl">Create an account</a></form><a href="/Identity/Account/ForgotPassword">Forgot password?</a>
+@inject Microsoft.AspNetCore.Identity.SignInManager<ApplicationUser> SignIn
+@if((await SignIn.GetExternalAuthenticationSchemesAsync()).Any(x=>x.Name=="GitHub")){
+    <form asp-action="GitHub" method="post" class="panel form">
+        <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl"/>
+        <button>Sign in with GitHub</button>
+        <small>Register with GitHub or link it from your FastBite profile first.</small>
+    </form>
+}

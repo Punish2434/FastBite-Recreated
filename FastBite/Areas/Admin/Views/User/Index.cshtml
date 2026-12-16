@@ -1,0 +1,18 @@
+@model List<ApplicationUser>
+@inject Microsoft.AspNetCore.Identity.UserManager<ApplicationUser> Users
+@{ViewData["Title"]="Users";}
+<div class="heading"><h1>Users</h1><a class="button" href="/Admin/User/Create">Create account</a></div><div class="panel table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Action</th></tr></thead><tbody>
+@foreach(var u in Model){
+    var locked=u.LockoutEnabled && u.LockoutEnd>DateTimeOffset.UtcNow;
+    var temporary=locked && !u.HasAdminLock(Users.Options.Lockout.DefaultLockoutTimeSpan);
+    <tr><td>@u.Name</td><td>@u.Email</td><td>@(temporary?"Temporarily locked":locked?"Locked":"Active")</td><td>
+    @foreach(var desired in temporary ? new[]{true,false} : new[]{!locked}){
+        <form action="/Admin/User/SetLock" method="post">
+            @Html.AntiForgeryToken()
+            <input name="id" value="@u.Id" type="hidden"/>
+            <input name="locked" value="@desired.ToString()" type="hidden"/>
+            <button>@(desired?"Lock":"Unlock")</button>
+        </form>
+    }
+    </td></tr>
+}</tbody></table></div>

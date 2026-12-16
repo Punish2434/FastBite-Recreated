@@ -1,0 +1,12 @@
+@model ExternalRegisterInput
+@{ViewData["Title"]="Register with GitHub";}
+<h1>Register with GitHub</h1>
+<form asp-action="ExternalRegister" asp-route-returnUrl="@ViewBag.ReturnUrl" method="post" class="panel form">
+    <p>Create a customer account. To connect an existing account, sign in first and choose Link GitHub in My profile.</p>
+    <div asp-validation-summary="All" class="error"></div>
+    <label asp-for="Name"></label><input asp-for="Name"/>
+    <label asp-for="Email"></label><input asp-for="Email" autocomplete="email"/>
+    <label asp-for="PhoneNumber">Phone number</label><input asp-for="PhoneNumber"/>
+    <label asp-for="Address"></label><textarea asp-for="Address"></textarea>
+    <button>Create customer account</button>
+</form>

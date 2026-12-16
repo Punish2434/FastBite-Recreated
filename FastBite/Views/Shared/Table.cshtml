@@ -1,0 +1,9 @@
+@model TablePage
+@{ViewData["Title"]=Model.Title;}
+<div class="heading"><h1>@Model.Title</h1><a class="button" href="@Model.CreateUrl">Create New</a></div>
+<div class="panel table-wrap"><table class="table table-striped table-hover">@{void Header(){<tr>@foreach(var h in Model.Headers){<th>@h</th>}<th>Actions</th></tr>}}
+@if(Model.Title=="Menu items"){<thead>@{Header();}</thead>}
+<tbody>
+@if(Model.Title!="Menu items"){Header();}
+@foreach(var row in Model.Rows){<tr>@foreach(var cell in row.Cells){<td>@cell</td>}<td><div class="actions"><a href="@(Model.EditBase+row.Id)">Edit</a><form action="@Model.DeleteUrl" method="post" onsubmit="return confirm('Delete this record? This cannot be undone.')">@Html.AntiForgeryToken()<input name="id" value="@row.Id" type="hidden"/><button class="danger">Delete</button></form></div></td></tr>}
+</tbody></table>@if(Model.Rows.Count==0){<p>No records yet.</p>}</div>

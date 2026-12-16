@@ -1,0 +1,32 @@
+@model EditPage
+@{ViewData["Title"]=Model.Title;}
+<a href="@Model.BackUrl">← Back</a><h1>@Model.Title</h1>
+<form action="@Model.Action" method="post" enctype="multipart/form-data" class="panel form">
+@Html.AntiForgeryToken()<div asp-validation-summary="All" class="error"></div>
+@if(Model.PreviewUrl!=null){<img src="@Model.PreviewUrl" alt="Current coupon picture" width="160"/>}
+@foreach(var f in Model.Fields){
+var htmlId=f.HtmlId??f.Name;
+if(f.Type=="hidden"){<input type="hidden" name="@f.Name" value="@f.Value"/>}
+else{<div class="field"><label for="@htmlId">@f.Label</label>
+@if(f.Choices!=null){<select id="@htmlId" name="@f.Name">@foreach(var c in f.Choices){<option data-category="@c.CategoryId" value="@c.Value" selected="@(c.Value==f.Value)">@c.Text</option>}</select>}
+else if(f.Type=="checkbox"){<input id="@htmlId" type="checkbox" name="@f.Name" value="true" checked="@(f.Value.Equals("true",StringComparison.OrdinalIgnoreCase))"/><input type="hidden" name="@f.Name" value="false"/>}
+else if(f.Type=="textarea"){<textarea id="@htmlId" name="@f.Name">@f.Value</textarea>}
+else{<input id="@htmlId" name="@f.Name" value="@(f.Type=="file"?null:f.Value)" type="@f.Type" min="@f.Min" max="@f.Max" required="@(f.Min!=null)" step="@(f.Type=="number"?"0.01":null)" accept="@(f.Type=="file"?"image/png,image/jpeg":null)"/>}
+</div>}}
+<input class="button" type="submit" value="@(Model.Fields.Any(f=>f.Name=="Id"&&f.Value!="0")?"Update":"Create")"/></form>
+@if(Model.Fields.Any(f=>f.Name=="SubCategoryId")){
+<script>
+    const category=document.getElementById('CategoryId');
+    const sub=document.getElementById('SubCategoryId');
+    const options=Array.from(sub.options);
+    function filterSubcategories(){
+        const selected=sub.value;
+        const matches=options.filter(option=>option.dataset.category===category.value);
+        sub.replaceChildren(new Option(matches.length?'Select subcategory':'No subcategories available',''),...matches);
+        sub.value=matches.some(option=>option.value===selected)?selected:'';
+        sub.required=true;
+    }
+    category.addEventListener('change',filterSubcategories);
+    filterSubcategories();
+</script>
+}

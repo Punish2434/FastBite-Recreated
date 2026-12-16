@@ -1,0 +1,8 @@
+@model MenuItem
+@{ViewData["Title"]=Model.Name;var signedIn=User.Identity?.IsAuthenticated==true;}
+<a href="/Customer/Home/Menu/@Model.RestaurantId">← @Model.Restaurant!.Name</a><div class="detail panel"><img src="@Model.ImageUrl" alt="@Model.Name"/><div><h1>@Model.Name</h1><p>@Model.Description</p><p class="price">₹@((Model.PriceInPaise/100m).ToString("0.00"))</p>
+<form action="@(signedIn ? "/Customer/Cart/Add" : "/Customer/Cart/ReviewItem")" method="@(signedIn ? "post" : "get")">
+@if(signedIn){@Html.AntiForgeryToken()}
+<input type="hidden" name="id" value="@Model.Id"/><input type="hidden" name="returnToMenu" value="true"/><label for="Count">Quantity</label><input id="Count" type="number" name="quantity" value="@ViewBag.Quantity" min="1" max="@int.MaxValue"/>
+@if(ViewBag.QuantityError!=null){<span class="error" role="alert">@ViewBag.QuantityError</span>}
+<button>AddToCart</button></form><small>Adding from a different restaurant replaces your current cart.</small></div></div>
