@@ -1,0 +1,32 @@
+name: FastBite CI
+
+on:
+  push:
+    branches: [main, codex/fastbite-ci]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Select the .NET 8 SDK
+        run: dotnet new globaljson --sdk-version 8.0.100 --roll-forward latestFeature
+      - name: Restore NuGet packages
+        run: dotnet restore FastBite
+      # The test harness starts bin/Debug/net8.0/FastBite.dll.
+      - name: Build FastBite
+        run: dotnet build FastBite --configuration Debug --no-restore
+      - name: Test HTTP workflows with disposable SQLite
+        run: bash tests/run-local.sh smoke
