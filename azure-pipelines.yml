@@ -1,0 +1,40 @@
+# Lab 02: only this branch runs automatically. No duplicate PR builds.
+trigger:
+  branches:
+    include:
+      - codex/fastbite-azure-pipelines
+pr: none
+
+pool:
+  vmImage: ubuntu-24.04
+
+jobs:
+  - job: FastBiteCI
+    displayName: Build and test FastBite
+    timeoutInMinutes: 10
+    steps:
+      - checkout: self
+        persistCredentials: false
+
+      - task: UseDotNet@2
+        displayName: Install .NET 8 SDK
+        inputs:
+          packageType: sdk
+          version: '8.0.x'
+
+      - bash: |
+          set -euo pipefail
+          dotnet new globaljson --sdk-version 8.0.100 --roll-forward latestFeature
+          dotnet --version
+          python3 --version
+        displayName: Select .NET 8 and check Python
+
+      - bash: dotnet restore FastBite
+        displayName: Restore NuGet packages
+
+      # tests/run-local.sh starts the Debug DLL on a loopback port.
+      - bash: dotnet build FastBite --configuration Debug --no-restore
+        displayName: Build ASP.NET Core
+
+      - bash: bash tests/run-local.sh smoke
+        displayName: Test HTTP workflows with isolated SQLite
