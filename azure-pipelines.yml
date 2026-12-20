@@ -17,17 +17,17 @@ jobs:
         persistCredentials: false
 
       - task: UseDotNet@2
-        displayName: Install .NET 8 SDK
+        displayName: Install .NET 10 SDK
         inputs:
           packageType: sdk
-          version: '8.0.x'
+          version: '10.0.x'
 
       - bash: |
           set -euo pipefail
-          dotnet new globaljson --sdk-version 8.0.100 --roll-forward latestFeature
+          dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
           dotnet --version
           python3 --version
-        displayName: Select .NET 8 and check Python
+        displayName: Select .NET 10 and check Python
 
       - bash: dotnet restore FastBite
         displayName: Restore NuGet packages
