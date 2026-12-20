@@ -1,0 +1,26 @@
+@model FastBite.Services.DeliveryZone
+@{ ViewData["Title"] = "Delivery availability"; }
+<section class="panel">
+    <span class="eyebrow">DEMO DELIVERY ZONES</span>
+    <h1>Do we deliver to your area?</h1>
+    <p>Try 110001 or 201301. Sample estimates do not affect checkout or restaurant listings.</p>
+    <form action="/delivery" method="get">
+        <label for="pin">Indian PIN code</label>
+        <input id="pin" name="pin" inputmode="numeric" maxlength="6" pattern="[1-9][0-9]{5}" required value="@ViewBag.Pin" />
+        <button type="submit">Check delivery</button>
+    </form>
+    @if (Model != null)
+    {
+        <h2>@Model.Area · @Model.PostalCode</h2>
+        <strong>@(Model.Available ? "Delivery available" : "Delivery temporarily paused")</strong>
+        @if (Model.Available && Model.Estimate is { } eta && Model.DeliveryFeeRupees is int fee)
+        {
+            <p>Estimated arrival in @(eta.Min)–@(eta.Max) minutes · ₹@fee delivery fee</p>
+        }
+    }
+    else if (ViewBag.Message != null)
+    {
+        <p role="status">@ViewBag.Message</p>
+    }
+    <p><a href="/">Explore restaurants</a></p>
+</section>

@@ -668,3 +668,15 @@ check('Owner deletion hides both restaurants and preserves historical customer o
 assert 'Currently unavailable' in visitor.request(legacyOrder,quote)[1]
 assert 'Currently unavailable' in visitor.get(cart)
 check('An old cart cannot order from a closed restaurant')
+
+# The disposable app runs without an Azure identity or Cosmos endpoint.
+zones = Client()
+assert 'href="/delivery"' in zones.get('/')
+assert 'Check delivery' in zones.get('/delivery')
+check('Delivery form accessible anonymously')
+for pin in ('', '012345', '11000', '1100012', '11000x'):
+ assert 'six-digit Indian PIN' in zones.get('/delivery?pin=' + pin)
+check('Invalid PIN rejected before Cosmos lookup')
+status, body, _ = zones.request('/delivery?pin=110001')
+assert status == 503 and 'temporarily unavailable' in body
+check('Missing Cosmos configuration does not claim coverage')
