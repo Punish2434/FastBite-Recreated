@@ -2,7 +2,9 @@ using FastBite.Models;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 namespace FastBite.Data;
-public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : IdentityDbContext<ApplicationUser>(options) {
+public class ApplicationDbContext : IdentityDbContext<ApplicationUser> {
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
+    protected ApplicationDbContext(DbContextOptions options) : base(options) { }
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<SubCategory> SubCategories => Set<SubCategory>();
     public DbSet<Restaurant> Restaurants => Set<Restaurant>();
@@ -12,8 +14,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Order> Orders => Set<Order>();
     protected override void OnModelCreating(ModelBuilder b) {
         base.OnModelCreating(b);
-        b.Entity<Category>().Property(x=>x.Name).UseCollation("NOCASE");
-        b.Entity<SubCategory>().Property(x=>x.Name).UseCollation("NOCASE");
+        var nameCollation = Database.IsSqlServer() ? "Latin1_General_100_CI_AS" : "NOCASE";
+        b.Entity<Category>().Property(x=>x.Name).UseCollation(nameCollation);
+        b.Entity<SubCategory>().Property(x=>x.Name).UseCollation(nameCollation);
         b.Entity<Category>().HasIndex(x=>x.Name).IsUnique();
         b.Entity<SubCategory>().HasIndex(x=>new {x.CategoryId,x.Name}).IsUnique();
         b.Entity<Offer>().HasIndex(x=>x.Code).IsUnique();
