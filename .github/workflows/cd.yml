@@ -55,6 +55,8 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: fastbite-release
+      - name: Check release commit before Azure login
+        run: test "$(unzip -p fastbite.zip wwwroot/version.txt)" = "$GITHUB_SHA"
       - name: Sign in to Azure with GitHub OIDC
         uses: azure/login@935127ca5bb3c4b02c9c2c10060028383878f33f # v3
         with:
