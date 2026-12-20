@@ -6,7 +6,19 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 Directory.CreateDirectory(Path.Combine(builder.Environment.ContentRootPath, "App_Data"));
-builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? $"Data Source={Path.Combine(builder.Environment.ContentRootPath, "App_Data", "fastbite.db")}"));
+var provider = builder.Configuration["DatabaseProvider"] ?? "Sqlite";
+if (provider == "AzureSql")
+{
+    var connection = builder.Configuration.GetConnectionString("AzureSql")
+        ?? throw new InvalidOperationException("ConnectionStrings:AzureSql is required for AzureSql.");
+    builder.Services.AddDbContext<AzureSqlContext>(o => o.UseSqlServer(connection));
+    builder.Services.AddScoped<ApplicationDbContext>(sp => sp.GetRequiredService<AzureSqlContext>());
+}
+else if (provider == "Sqlite")
+{
+    builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? $"Data Source={Path.Combine(builder.Environment.ContentRootPath, "App_Data", "fastbite.db")}"));
+}
+else throw new InvalidOperationException("Unknown DatabaseProvider.");
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o => {
     o.User.RequireUniqueEmail = true;
     o.Password.RequiredLength = 8;
@@ -34,6 +46,18 @@ builder.Services.AddScoped<ImageService>();
 builder.Services.AddScoped<AccountMail>();
 builder.Services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan=TimeSpan.FromHours(1));
 var app = builder.Build();
+// Block all application traffic while the final SQLite snapshot is reconciled.
+if (app.Configuration.GetValue<bool>("DatabaseMaintenance"))
+{
+    app.Run(async context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        context.Response.Headers.RetryAfter = "120";
+        await context.Response.WriteAsync("FastBite database maintenance. Please retry shortly.");
+    });
+    app.Run();
+    return;
+}
 if (!app.Environment.IsDevelopment()) app.UseExceptionHandler("/Identity/Account/Error");
 app.UseStaticFiles();
 app.UseRouting();
@@ -43,6 +67,12 @@ app.UseAuthorization();
 
 app.MapControllerRoute("areas", "{area:exists}/{controller=Home}/{action=Index}/{id?}");
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}", new { area = "Customer" });
-using (var scope = app.Services.CreateScope()) await SeedData.InitializeAsync(scope.ServiceProvider, app.Environment.IsDevelopment() && app.Configuration.GetValue("SeedDemo",true));
+// Azure SQL schema changes are applied separately with an administrative identity.
+if (provider == "Sqlite")
+{
+    using var scope = app.Services.CreateScope();
+    await SeedData.InitializeAsync(scope.ServiceProvider, app.Environment.IsDevelopment() && app.Configuration.GetValue("SeedDemo",true));
+}
+app.Logger.LogInformation("FastBite database provider: {Provider}", provider);
 app.Run();
 public partial class Program { }
