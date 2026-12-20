@@ -1,0 +1,85 @@
+name: FastBite CD
+
+on:
+  push:
+    branches: [codex/fastbite-cd]
+
+permissions: {}
+
+# Serialize the full run so an older build cannot overtake a newer release.
+concurrency:
+  group: fastbite-fde-2027
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish Release and package only deployment files
+        run: |
+          set -euo pipefail
+          dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
+          dotnet publish FastBite -c Release -p:UseAppHost=false -o "$RUNNER_TEMP/release"
+          cd "$RUNNER_TEMP/release"
+          printf '%s\n' "$GITHUB_SHA" > wwwroot/version.txt
+          zip -qr "$RUNNER_TEMP/fastbite.zip" . -x 'App_Data/*' 'wwwroot/uploads/*' 'appsettings.Development.json' '*.pdb' '*.db' '*.db-*'
+      - name: Verify the extracted ZIP against disposable SQLite
+        run: |
+          set -euo pipefail
+          unzip -q "$RUNNER_TEMP/fastbite.zip" -d "$RUNNER_TEMP/test-app"
+          FASTBITE_PUBLISH_DIR="$RUNNER_TEMP/test-app" bash tests/run-local.sh smoke
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: fastbite-release
+          path: ${{ runner.temp }}/fastbite.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: package
+    if: github.ref == 'refs/heads/codex/fastbite-cd' && github.repository == 'Punish2434/FastBite-Recreated'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: fastbite-release
+      - name: Sign in to Azure with GitHub OIDC
+        uses: azure/login@935127ca5bb3c4b02c9c2c10060028383878f33f # v3
+        with:
+          client-id: ${{ vars.FASTBITE_CLIENT_ID }}
+          tenant-id: ${{ vars.FASTBITE_TENANT_ID }}
+          subscription-id: ${{ vars.FASTBITE_SUBSCRIPTION_ID }}
+      - name: Deploy tested ZIP to the existing F1 Web App
+        run: |
+          az webapp deploy --resource-group rg-fastbite-lab --name fastbite-fde-2027 \
+            --type zip --src-path fastbite.zip --timeout 300000 --output none
+      - name: Verify live commit and customer pages
+        run: |
+          set -euo pipefail
+          base=https://fastbite-fde-2027.azurewebsites.net
+          for attempt in {1..18}; do
+            if version=$(curl -fsS --max-time 12 "$base/version.txt?run=$GITHUB_RUN_ID-$attempt") &&
+               [[ "$version" == "$GITHUB_SHA" ]] &&
+               curl -fsS --max-time 12 "$base/" -o home.html &&
+               grep -q 'FastBite' home.html &&
+               curl -fsS --max-time 12 "$base/Identity/Account/Login" -o login.html &&
+               grep -q 'Input_Password' login.html; then
+              echo "Verified $version on $base"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Expected commit or FastBite pages unavailable after deployment"
+          exit 1
