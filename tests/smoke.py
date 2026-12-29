@@ -671,7 +671,9 @@ check('An old cart cannot order from a closed restaurant')
 
 # The disposable app runs without an Azure identity or Cosmos endpoint.
 zones = Client()
-assert 'href="/delivery"' in zones.get('/')
+home = zones.get('/')
+assert 'Explore restaurants' in home and 'href="/delivery"' not in home
+check('Home keeps the restaurant catalogue separate from PIN lookup')
 assert 'Check delivery' in zones.get('/delivery')
 check('Delivery form accessible anonymously')
 for pin in ('', '012345', '11000', '1100012', '11000x'):

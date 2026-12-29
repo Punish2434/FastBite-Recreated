@@ -10,7 +10,25 @@
 <label for="Input_Address">Address</label><textarea id="Input_Address" asp-for="Address" required maxlength="300" autocomplete="street-address"></textarea>
 <label for="Input_Password">Password</label><input id="Input_Password" asp-for="Password" required minlength="8" autocomplete="new-password"/><small>At least 8 characters, with uppercase, lowercase, a number and a symbol.</small>
 <label for="Input_ConfirmPassword">Confirm password</label><input id="Input_ConfirmPassword" asp-for="ConfirmPassword" autocomplete="new-password"/>
-@if(ViewBag.Demo==true){<fieldset><legend>Account role (local demonstration)</legend>@foreach(var role in Roles.All){<label class="inline"><input type="radio" asp-for="Role" id="Role_@role" value="@role"/>@role</label>}</fieldset>}
+<fieldset>
+    <legend>Account role</legend>
+    @if (ViewBag.Demo == true)
+    {
+        @foreach (var role in Roles.All)
+        {
+            <label class="inline"><input type="radio" asp-for="Role" id="Role_@role" value="@role" />@role</label>
+        }
+    }
+    else
+    {
+        <label class="inline"><input type="radio" name="Role" value="@Roles.Customer" checked />Customer</label>
+        <small>Customers can register here. An administrator creates staff accounts.</small>
+        @foreach (var role in new[] { "Restaurant Owner", "Delivery Person", "Admin" })
+        {
+            <label class="inline"><input type="radio" disabled />@role</label>
+        }
+    }
+</fieldset>
 <button>Register</button></form>
 @inject Microsoft.AspNetCore.Identity.SignInManager<ApplicationUser> SignIn
 @if((await SignIn.GetExternalAuthenticationSchemesAsync()).Any(x=>x.Name=="GitHub")){
