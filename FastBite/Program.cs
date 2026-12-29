@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
+var monitoring = builder.Configuration["FastBiteMonitoring:ConnectionString"];
+if (!string.IsNullOrWhiteSpace(monitoring)) OrderMonitoring.Configure(builder, monitoring);
 builder.Services.AddDeliveryZones(builder.Configuration);
 Directory.CreateDirectory(Path.Combine(builder.Environment.ContentRootPath, "App_Data"));
 var provider = builder.Configuration["DatabaseProvider"] ?? "Sqlite";
@@ -62,6 +64,8 @@ if (app.Configuration.GetValue<bool>("DatabaseMaintenance"))
 if (!app.Environment.IsDevelopment()) app.UseExceptionHandler("/Identity/Account/Error");
 app.UseStaticFiles();
 app.UseRouting();
+if (app.Services.GetService<OrderMonitoring>() is { } orders)
+    app.Use(orders.Measure);
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();

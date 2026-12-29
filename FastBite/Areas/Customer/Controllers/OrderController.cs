@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace FastBite.Areas.Customer.Controllers;
 [Area("Customer"),Authorize]
-public class OrderController(ApplicationDbContext db):Controller {
+public class OrderController(ApplicationDbContext db, OrderMonitoring? monitor = null):Controller {
     string UserId=>User.FindFirstValue(ClaimTypes.NameIdentifier)!;
     IQueryable<Order> Query=>db.Orders.Include(x=>x.Restaurant).Include(x=>x.Lines);
     public IActionResult MyOrders()=>RedirectToAction(nameof(Index));
@@ -53,7 +53,10 @@ public class OrderController(ApplicationDbContext db):Controller {
             if(!version.HasValue) return BadRequest();
             TempData["Error"]="Order changed or transition is invalid.";return Back();}
         o.Status=status;o.Version++;
-        try{await db.SaveChangesAsync();}catch(DbUpdateConcurrencyException){
+        try {
+            await db.SaveChangesAsync();
+            monitor?.Committed(o);
+        } catch(DbUpdateConcurrencyException){
             if(!version.HasValue) return BadRequest();
             TempData["Error"]="Another request updated this order. Refresh and try again.";}
         return Back();
@@ -79,7 +82,10 @@ public class OrderController(ApplicationDbContext db):Controller {
         else if(o.DeliveryPersonId==UserId&&o.Status==Statuses.Assigned)o.Status=Statuses.PickedUp;
         else if(o.DeliveryPersonId==UserId&&o.Status==Statuses.PickedUp)o.Status=Statuses.Delivered;
         else return Forbid();
-        o.Version++;try{await db.SaveChangesAsync();}catch(DbUpdateConcurrencyException){TempData["Error"]="This delivery was updated by someone else.";}
+        o.Version++;try {
+            await db.SaveChangesAsync();
+            monitor?.Committed(o);
+        } catch(DbUpdateConcurrencyException){TempData["Error"]="This delivery was updated by someone else.";}
         return RedirectToAction(nameof(Delivery));
     }
 

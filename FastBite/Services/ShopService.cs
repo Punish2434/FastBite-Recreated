@@ -4,7 +4,7 @@ using FastBite.Data;
 using FastBite.Models;
 using Microsoft.EntityFrameworkCore;
 namespace FastBite.Services;
-public class ShopService(ApplicationDbContext db) {
+public class ShopService(ApplicationDbContext db, OrderMonitoring? monitor = null) {
     public Task<List<CartItem>> Items(string user) => db.CartItems.Include(x=>x.MenuItem).ThenInclude(x=>x.Restaurant).Where(x=>x.UserId==user).OrderBy(x=>x.Id).ToListAsync();
     public async Task<(bool Replaced,int RestaurantId)> Add(string user,int itemId,int quantity) {
         if(quantity<1) throw new InvalidOperationException("Quantity must be at least 1.");
@@ -73,7 +73,9 @@ public class ShopService(ApplicationDbContext db) {
         var order=new Order {UserId=user,Email=email,RestaurantId=cart.Items[0].MenuItem.RestaurantId,Name=input.Name.Trim(),Phone=input.Phone.Trim(),Address=input.Address.Trim(),SubtotalInPaise=cart.Subtotal,DiscountInPaise=cart.Discount,OfferCode=input.Coupon?.Trim().ToUpperInvariant(),CheckoutKey=input.CheckoutKey,
             Lines=cart.Items.Select(x=>new OrderLine {MenuItemId=x.MenuItemId,Description=x.MenuItem.Description,Name=x.MenuItem.Name,Quantity=x.Quantity,UnitPriceInPaise=x.MenuItem.PriceInPaise}).ToList()};
         db.Orders.Add(order);db.CartItems.RemoveRange(cart.Items);
-        await db.SaveChangesAsync();await transaction.CommitAsync();return order;
+        await db.SaveChangesAsync();await transaction.CommitAsync();
+        monitor?.Committed(order);
+        return order;
     }
     public static bool OwnerTransition(string from,string to) =>
         (from==Statuses.Pending&&to==Statuses.Approved)||(from==Statuses.Approved&&to==Statuses.Ready)||((from==Statuses.Pending||from==Statuses.Approved)&&to==Statuses.Cancelled);

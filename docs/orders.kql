@@ -1,0 +1,24 @@
+AppTraces
+| where TimeGenerated > ago(24h) and AppRoleName == "FastBite"
+| where Message startswith "OrderCommitted"
+| extend OrderId = tostring(Properties.OrderId), Stage = tostring(Properties.Stage), Version = toint(Properties.Version)
+// Uncomment to filter one order, for example
+// | where OrderId == "2"
+| join kind=leftouter (
+    AppRequests
+    | where TimeGenerated > ago(24h) and AppRoleName == "FastBite"
+    | project OperationId, Name, ResultCode, DurationMs
+) on OperationId
+| project TimeGenerated, OrderId, Version, Stage, Name, ResultCode, ms=round(DurationMs,1)
+| order by Version asc
+
+// Run separately to check latency and HTTP errors by endpoint.
+AppRequests
+| where TimeGenerated > ago(24h) and AppRoleName == "FastBite"
+| summarize Requests=count(), Errors=countif(Success == false), P95ms=percentile(DurationMs,95) by Name
+| order by Requests desc
+
+// Count billable bytes from FastBite request and log tables.
+union AppRequests, AppTraces
+| where TimeGenerated > startofmonth(now()) and AppRoleName == "FastBite" and _IsBillable == "true"
+| summarize GB=sum(_BilledSize)/1e9
