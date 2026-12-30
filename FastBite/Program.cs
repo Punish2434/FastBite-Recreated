@@ -62,6 +62,7 @@ if (app.Configuration.GetValue<bool>("DatabaseMaintenance"))
     return;
 }
 if (!app.Environment.IsDevelopment()) app.UseExceptionHandler("/Identity/Account/Error");
+app.UseCatalogueBlob();
 app.UseStaticFiles();
 app.UseRouting();
 if (app.Services.GetService<OrderMonitoring>() is { } orders)
