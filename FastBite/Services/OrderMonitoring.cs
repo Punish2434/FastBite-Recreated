@@ -13,11 +13,13 @@ public sealed class OrderMonitoring : IDisposable
     private const string SourceName = "FastBite.Orders";
     private static readonly ActivitySource Source = new(SourceName);
     private readonly ILoggerFactory factory;
-    private readonly ILogger log;
+    internal readonly ILogger log;
+    private readonly OrderFeed? feed;
 
     // Use an isolated logger so framework logs, SQL and Identity data stay out of Azure.
-    public OrderMonitoring(string connection)
+    public OrderMonitoring(string connection, OrderFeed? feed = null)
     {
+        this.feed = feed;
         factory = LoggerFactory.Create(b => b.AddOpenTelemetry(o =>
         {
             o.SetResourceBuilder(ResourceBuilder.CreateDefault().AddService("FastBite"));
@@ -29,7 +31,13 @@ public sealed class OrderMonitoring : IDisposable
 
     public static void Configure(WebApplicationBuilder builder, string connection)
     {
-        builder.Services.AddSingleton(_ => new OrderMonitoring(connection));
+        if (DateTimeOffset.TryParse(builder.Configuration["FastBiteBus:UntilUtc"], out var until)
+            && until > DateTimeOffset.UtcNow && until <= DateTimeOffset.UtcNow.AddHours(1))
+        {
+            builder.Services.AddSingleton(new OrderFeed(until));
+            builder.Services.AddHostedService<OrderBus>();
+        }
+        builder.Services.AddSingleton(sp => new OrderMonitoring(connection, sp.GetService<OrderFeed>()));
         builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService("FastBite"))
             .WithTracing(t => t.SetSampler(new AlwaysOnSampler()).AddSource(SourceName)
                 .AddAzureMonitorTraceExporter(o => { o.ConnectionString = connection; o.DisableOfflineStorage = true; o.TracesPerSecond = null; o.SamplingRatio = 1f; }));
@@ -38,6 +46,8 @@ public sealed class OrderMonitoring : IDisposable
     // Only call after a successful commit. A checkout retry returning an existing order skips this.
     public void Committed(Order order)
     {
+        if (feed is not null && !feed.TryPublish(order))
+            log.LogWarning("OrderFeedFull {OrderId}", order.Id);
         Activity.Current?.SetTag("OrderId", order.Id.ToString());
         Activity.Current?.SetTag("Stage", order.Status);
         log.LogInformation("OrderCommitted {OrderId} {Stage} v{Version}", order.Id, order.Status, order.Version);
